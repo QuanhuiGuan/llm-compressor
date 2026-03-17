@@ -607,6 +607,7 @@ class AWQModifier(Modifier, QuantizationMixin):
 
                 if torch.cuda.is_available():
                     torch.cuda.empty_cache()
+                # add something to free up memory —— Ethan
 
         for v in self._parent_args_cache.values():
             v.batch_intermediates.clear()
