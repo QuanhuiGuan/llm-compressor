@@ -601,6 +601,13 @@ class AWQModifier(Modifier, QuantizationMixin):
                 del self._smooth_activation_means[mapping.smooth_name]
                 del orig_layer_weights
 
+                # add something to free up memory —— Ethan
+                del best_scales
+                del fp16_outputs
+
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+
         for v in self._parent_args_cache.values():
             v.batch_intermediates.clear()
         self._assert_all_activations_consumed()
