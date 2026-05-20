@@ -6,6 +6,8 @@ with TENSOR_GROUP quantization would fail because only some fused observers
 would be observed (e.g., q_proj observed but k_proj and v_proj skipped).
 """
 
+import torch
+
 from llmcompressor import oneshot
 from llmcompressor.modifiers.quantization import QuantizationModifier
 
@@ -31,7 +33,8 @@ def test_fused_observers_with_linear_sequential_targets(tmp_path):
 
     # Run oneshot with sequential_targets=["Linear"]
     # This triggers sequential calibration at the Linear layer level
-    # On main, this would fail with: "All fused observers must be run before get_qparams"
+    # On main, this would fail with:
+    # "All fused observers must be run before get_qparams"
     # because when processing q_proj, k_proj and v_proj don't get observed
     oneshot(
         model=model_id,
@@ -51,15 +54,15 @@ def test_fused_observers_with_linear_sequential_targets(tmp_path):
     first_attn = model.model.layers[0].self_attn
 
     # All should have global_scale (TENSOR_GROUP qparam)
-    assert hasattr(first_attn.q_proj, "weight_global_scale"), (
-        "q_proj should have weight_global_scale"
-    )
-    assert hasattr(first_attn.k_proj, "weight_global_scale"), (
-        "k_proj should have weight_global_scale (FAILS on main)"
-    )
-    assert hasattr(first_attn.v_proj, "weight_global_scale"), (
-        "v_proj should have weight_global_scale (FAILS on main)"
-    )
+    assert hasattr(
+        first_attn.q_proj, "weight_global_scale"
+    ), "q_proj should have weight_global_scale"
+    assert hasattr(
+        first_attn.k_proj, "weight_global_scale"
+    ), "k_proj should have weight_global_scale (FAILS on main)"
+    assert hasattr(
+        first_attn.v_proj, "weight_global_scale"
+    ), "v_proj should have weight_global_scale (FAILS on main)"
 
     # Global scales should be equal (fused)
     q_scale = first_attn.q_proj.weight_global_scale

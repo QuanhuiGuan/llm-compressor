@@ -31,7 +31,7 @@ __all__ = [
     "calibrate_query_hook",
     "calibrate_key_hook",
     "calibrate_value_hook",
-    "get_modules_with_fused_observers",
+    "get_fused_unobserved_modules",
 ]
 
 
@@ -110,11 +110,10 @@ def get_fused_unobserved_modules(
             cur = {o for o in obs.get_fused_observers() if not o.has_statistics}
             fused_no_stats.update(cur)
 
-    
     model = active_session().state.model
     if model is None:
         return all_modules
-    
+
     # Find all modules in the model that have any of the fused observers
     for mod in model.modules():
         if getattr(mod, obs_name, None) in fused_no_stats:
@@ -134,7 +133,7 @@ def observe(
 
     :param module: module or iterable of modules with observer attributes
     :param base_name: substring used to fetch the observer and value to observe
-    :param also_do_fused: whether to also observe fused observers of the 
+    :param also_do_fused: whether to also observe fused observers of the
         observer(s)
     """
 
