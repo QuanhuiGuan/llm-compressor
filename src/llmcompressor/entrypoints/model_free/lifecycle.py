@@ -51,6 +51,6 @@ def initialize_quantized_linear(
 def calibrate_weight(module: torch.nn.Linear):
     initialize_observer(module, "weight")
     apply_calibration_status(module)
-    observe(module, base_name="weight")
+    observe(module, base_name="weight", also_do_fused=False)
     update_qparams(module, base_name="weight")
     freeze_module_quantization(module)

@@ -132,6 +132,14 @@ class Observer(InternalModule, RegistryMixin):
                 if other is not obs:
                     obs._fused_observers.add(other)
 
+    def get_fused_observers(self) -> set["Observer"]:
+        """
+        Get all observers fused with this observer.
+
+        :return: set of observers fused with this observer
+        """
+        return self._fused_observers
+
     def sync_activation_stats(self) -> List[dist.Work]:
         """All-reduce accumulated activation statistics across DDP ranks.
 

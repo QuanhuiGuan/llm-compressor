@@ -206,7 +206,7 @@ def process_file_microscale_scheme(
     for named_modules in fused_modules.values():
         # 2. fuse observers, observe weights, and get qparams
         Observer.fuse([mod.weight_observer for mod in named_modules.values()])
-        observe(named_modules.values(), base_name="weight")
+        observe(named_modules.values(), base_name="weight", also_do_fused=False)
         update_qparams(named_modules.values(), base_name="weight")
 
         for name, module in named_modules.items():

@@ -16,6 +16,7 @@ from compressed_tensors.utils import (
 from loguru import logger
 from torch.nn import Module
 
+from llmcompressor.core import active_session
 from llmcompressor.observers import Observer
 
 __all__ = [
@@ -30,6 +31,7 @@ __all__ = [
     "calibrate_query_hook",
     "calibrate_key_hook",
     "calibrate_value_hook",
+    "get_modules_with_fused_observers",
 ]
 
 
@@ -83,9 +85,48 @@ def initialize_observer(
         observer.attach(module)
 
 
+def get_fused_unobserved_modules(
+    modules: Iterable[Module],
+    base_name: str,
+) -> Iterable[Module]:
+    """
+    Find all modules that share fused observers with the given modules and have
+    not yet been observed.
+    return a combined list with the original modules and all related modules.
+
+    :param modules: list of modules to start with
+    :param base_name: base name of the observer to search for (e.g., "input", "weight")
+    :return: combined list of original modules and modules with fused observers that
+        don't have statistics
+    """
+    all_modules = set(modules)
+    obs_name = f"{base_name}_observer"
+    fused_no_stats = set()
+
+    # Collect all fused observers without statistics from the initial modules
+    for mod in modules:
+        obs = getattr(mod, obs_name, None)
+        if obs is not None:
+            cur = {o for o in obs.get_fused_observers() if not o.has_statistics}
+            fused_no_stats.update(cur)
+
+    
+    model = active_session().state.model
+    if model is None:
+        return all_modules
+    
+    # Find all modules in the model that have any of the fused observers
+    for mod in model.modules():
+        if getattr(mod, obs_name, None) in fused_no_stats:
+            all_modules.add(mod)
+
+    return all_modules
+
+
 def observe(
     module: Module | Iterable[Module],
     base_name: str,
+    also_do_fused: bool = True,
 ):
     """
     Run observers to accumulate statistics on modules.
@@ -93,10 +134,22 @@ def observe(
 
     :param module: module or iterable of modules with observer attributes
     :param base_name: substring used to fetch the observer and value to observe
+    :param also_do_fused: whether to also observe fused observers of the 
+        observer(s)
     """
+
+    # note: the recursion has a deterministic finite flow at most 3 levels deep
+    # observe(iterable, name, also_do_fused=True  ) ->
+    # observe(iterable, name, also_do_fused=False*) ->
+    # observe(Module*,  name, also_do_fused=False) -> terminate
+    if also_do_fused:
+        modules = set([module]) if isinstance(module, Module) else set(module)
+        modules_and_fused = get_fused_unobserved_modules(modules, base_name)
+        observe(modules_and_fused, base_name, False)
+        return
     if isinstance(module, Iterable):
         for m in set(module):
-            observe(m, base_name)
+            observe(m, base_name, False)
         return
 
     observer = getattr(module, f"{base_name}_observer", None)
