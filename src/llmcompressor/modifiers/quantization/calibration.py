@@ -142,7 +142,7 @@ def observe(
     # observe(iterable, name, also_do_fused=False*) ->
     # observe(Module*,  name, also_do_fused=False) -> terminate
     if also_do_fused:
-        modules = set([module]) if isinstance(module, Module) else set(module)
+        modules = {module} if isinstance(module, Module) else set(module)
         modules_and_fused = get_fused_unobserved_modules(modules, base_name)
         observe(modules_and_fused, base_name, False)
         return
