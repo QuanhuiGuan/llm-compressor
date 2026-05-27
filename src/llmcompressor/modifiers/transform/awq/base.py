@@ -691,7 +691,7 @@ class AWQModifier(Modifier):
                     )
 
                 # calculate qparams
-                observe(balance_layers_to_patch, "weight")
+                observe(balance_layers_to_patch, "weight", also_do_fused=False)
                 update_qparams(
                     balance_layers_to_patch, "weight", only_update_onload=True
                 )

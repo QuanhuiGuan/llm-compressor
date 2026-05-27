@@ -81,7 +81,7 @@ class QuantizationModifier(Modifier, QuantizationMixin):
             parents = kwargs.get("modules", [])
             modules = {m for parent in parents for m in parent.modules()}
             self.sync_obs_act_stats(modules)
-            observe(modules, "weight")
+            observe(modules, "weight", model=state.model)
             update_qparams(modules, ACTIVATION_OBS + ("weight",), not is_src())
 
         if event.type_ == EventType.CALIBRATION_EPOCH_END:

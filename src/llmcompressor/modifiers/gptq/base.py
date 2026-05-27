@@ -239,7 +239,7 @@ class GPTQModifier(Modifier, QuantizationMixin):
         if event.type_ == EventType.SEQUENTIAL_EPOCH_END:
             parents = kwargs.get("modules", [])
             modules = {m for parent in parents for m in parent.modules()}
-            observe(modules, base_name="weight")
+            observe(modules, base_name="weight", model=state.model)
             self.sync_obs_act_stats(modules)
             update_qparams(modules, ACTIVATION_OBS, only_update_onload=not is_src())
             self.compress_modules()
