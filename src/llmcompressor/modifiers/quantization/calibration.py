@@ -94,6 +94,13 @@ def get_fused_unobserved_modules(
     not yet been observed.
     return a combined list with the original modules and all related modules.
 
+    `current_module` -> `observer0`
+                           ^
+                           ! (fused)
+                           v
+    `other_module`   <- `observer1` (has no stats)
+    (add `other_module` to list that must be observed)
+
     :param modules: list of modules to start with
     :param base_name: base name of the observer to search for (e.g., "input", "weight")
     :param model: the model to search for modules with fused observers
@@ -114,7 +121,7 @@ def get_fused_unobserved_modules(
             none_found = False
 
     if none_found:
-        return all_modules  # no observers found, return original modules only
+        return all_modules  # no observers found, avoid doing model traversal
 
     # Find all modules in the model that have any of the fused observers
     for mod in model.modules():
@@ -141,7 +148,9 @@ def observe(
     :param also_do_fused: whether to also observe fused observers of the
         observer(s)
     """
-    assert not also_do_fused or model, "Model must be provided if also_do_fused is True"
+    assert not (
+        also_do_fused and model is None
+    ), "Model must be provided if also_do_fused is True"
 
     # note: the recursion has a deterministic finite flow at most 3 levels deep
     # observe(iterable, name, model, also_do_fused=True  ) ->
