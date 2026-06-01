@@ -24,6 +24,21 @@ from .linear_experts import LinearExperts2D
 
 @contextlib.contextmanager
 def load_quantizable_moe(model_cls: Type[PreTrainedModel] = AutoModelForCausalLM):
+    """
+    with load_quantizable_moe():
+        model = AutoModelForCausalLM.from_pretrained(...)
+
+    with load_compat():  # less explicitness, maybe better UX?
+        model = AutoModelForCausalLM.from_pretrained(...)
+
+    def load_compat():
+        stack = ...
+        if is_moe:
+            stack.enter_context(load_quantizable_moe)
+
+
+
+    """
     original_from_pretrained = model_cls.from_pretrained
     patched_fn_called = False
 
@@ -74,17 +89,27 @@ def load_quantizable_moe(model_cls: Type[PreTrainedModel] = AutoModelForCausalLM
 
 
 def linearize_moe(model: PreTrainedModel):
+    # trigger registration
+    # TODO: cleanup
+    from .granitemoe import GraniteMoeLinearExperts  # noqa
+
     non_linearized_moes = {
         name: module
         for name, module in model.named_modules()
         if isinstance(module, FusedExpertsProtocol)
+        or module.__class__ in LinearExperts2D._registry
     }
 
     if len(non_linearized_moes) <= 0:
         logger.warning("TODO could not find experts to replace")
         return model
 
-    logger.warning("TODO")
+    logger.warning(
+        "MoE is being linearized after loading in order to support efficient "
+        "calibration of experts. However, this may be inefficient if the model "
+        "checkpoint is already linearized (2D -> 3D -> 2D). If your checkpoint has 2D "
+        "experts, consider registering your own mappings. See TODO docs"
+    )
     original_experts_cls = next(iter(non_linearized_moes.values())).__class__
     linear_experts_cls = LinearExperts2D.create_linear_experts_cls(original_experts_cls)
     for name, module in non_linearized_moes.items():

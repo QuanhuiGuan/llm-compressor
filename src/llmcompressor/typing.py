@@ -35,6 +35,7 @@ class TorchModuleProtocolMeta(_ProtocolMeta):
         required_parameters = getattr(cls, "__required_parameters__", tuple())
         required_modules = getattr(cls, "__required_modules__", tuple())
         required_buffers = getattr(cls, "__required_buffers__", tuple())
+        validate = getattr(cls, "__validate__", lambda obj: True)
 
         return (
             all(
@@ -49,6 +50,7 @@ class TorchModuleProtocolMeta(_ProtocolMeta):
                 name in obj._buffers and obj._buffers[name] is not None
                 for name in required_buffers
             )
+            and validate(obj)
         )
 
 

@@ -18,7 +18,6 @@ from .helpers import (
 )
 
 
-# probably only need to registry this class
 class ExpertMLP(torch.nn.Module, ABC):
     pass
 
@@ -89,6 +88,14 @@ class ExpertMLPWithoutGate(ExpertMLP):
 
 
 class LinearExperts2D(torch.nn.ModuleList):
+    """
+
+    # 1. try for mappings (efficient load)
+    # 2. try for standardized moe, convert after load
+    # 3. Explicit replacement (GraniteMoeLinearExperts)
+
+    """
+
     is_concatenated: ClassVar[bool]
     is_transposed: ClassVar[bool]
     has_bias: ClassVar[bool]
@@ -98,16 +105,28 @@ class LinearExperts2D(torch.nn.ModuleList):
     num_experts: int
     intermediate_size: int
 
+    # custom model definitions
+    _registry: ClassVar[dict[type[torch.nn.Module]]] = dict()
+
     @classmethod
-    def create_linear_experts_cls(cls, experts_cls: type) -> type["LinearExperts2D"]:
+    def create_linear_experts_cls(
+        cls, experts_cls: type[FusedExpertsProtocol]
+    ) -> type["LinearExperts2D"]:
+        if experts_cls in cls._registry:
+            return cls._registry[experts_cls]
+
         experts_cls_args = get_use_experts_implementation_args(experts_cls)
-        # TODO: parameterize on whether the checkpoint has gate_up concatted
+        if experts_cls_args is None:
+            raise ValueError(
+                "Cannot create linear experts class from a class which does not have "
+                "the `use_experts_implementation` argument. "
+            )
 
-        if experts_cls_args["has_gate"]:
-            experts_cls_args["_apply_gate"] = experts_cls._apply_gate
-        else:
-            experts_cls_args["_apply_gate"] = _default_apply_gate
-
+        experts_cls_args["_apply_gate"] = (
+            experts_cls._apply_gate
+            if experts_cls_args["has_gate"]
+            else _default_apply_gate
+        )
         return type("LinearExperts2D", (cls,), experts_cls_args)
 
     @classmethod

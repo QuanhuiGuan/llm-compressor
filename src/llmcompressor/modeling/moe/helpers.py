@@ -8,7 +8,6 @@ from typing import (
 )
 
 import torch
-import torch.nn.parameter
 from loguru import logger
 from transformers import PreTrainedConfig
 
@@ -19,27 +18,30 @@ from llmcompressor.typing import TorchModuleProtocol
 class FusedExpertsProtocol(TorchModuleProtocol):
     # TODO: fix, gate_up_proj might also not be present
     # might have to better define, maybe use get_use_experts_implementation_args
-    __required_parameters__: tuple[str, ...] = ("gate_up_proj", "down_proj")
+    __required_parameters__: tuple[str, ...] = "down_proj"
     __required_modules__: tuple[str, ...] = ("act_fn",)
 
     config: PreTrainedConfig
     has_gate: bool
     has_bias: bool
     is_transposed: bool
-
     _apply_gate: ClassVar[Callable]
 
-    gate_up_proj: torch.nn.Parameter
     down_proj: torch.nn.Parameter
     act_fn: torch.nn.Module
 
-    # up proj may or may not exist
+    # gate proj may or may not exist
+    gate_up_proj: torch.nn.Parameter
     up_proj: torch.nn.Parameter
 
     # biases may or may not exist
     up_proj_bias: torch.nn.Parameter
     gate_up_proj_bias: torch.nn.Parameter
     down_proj_bias: torch.nn.Parameter
+
+    @staticmethod
+    def __validate__(object: object):
+        return get_use_experts_implementation_args(object.__class__) is not None
 
 
 def get_use_experts_implementation_args(experts_cls: type) -> dict[str, bool] | None:
