@@ -1,8 +1,3 @@
-# Gemma 4 requires transformers >= 5.5.0 (model_type: gemma4).
-# If your llmcompressor pins an older version, install with:
-#   pip install --no-deps llmcompressor
-#   pip install git+https://github.com/huggingface/transformers.git
-
 # Checkpoint available at https://huggingface.co/RedHatAI/gemma-4-31B-it-NVFP4
 
 import requests
@@ -69,7 +64,8 @@ oneshot(
     batch_size=BATCH_SIZE,
     shuffle_calibration_samples=False,
     max_seq_length=MAX_SEQUENCE_LENGTH,
-    num_calibration_samples=NUM_CALIBRATION_SAMPLES,
+    num_calibration_samples=1,  # NUM_CALIBRATION_SAMPLES,
+    # pipeline="datafree"
 )
 
 # Confirm generations of the quantized model look sane.

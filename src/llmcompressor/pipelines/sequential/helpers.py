@@ -1,6 +1,6 @@
 import contextlib
 import inspect
-from collections import deque
+from collections import UserDict, deque
 from dataclasses import dataclass
 from functools import wraps
 from types import FunctionType, MethodType
@@ -137,6 +137,12 @@ def trace_subgraphs(
                 ),
             )
 
+        # from torch.fx.passes.graph_drawer import FxGraphDrawer
+        # drawer = FxGraphDrawer(graph, "my_model_graph")
+        # dot_graph = drawer.get_dot_graph()
+        # dot_graph.write("my_graph.dot")
+        # exit(0)
+
     # copy metadata
     graph.config = model.config
     graph.class_for_deserialization = model.__class__
@@ -182,10 +188,9 @@ class SequentialTracer(HFTracer):
             kwargs = {k: self.create_arg(v) for k, v in a.to_dict().items()}
             return self.create_node("call_function", a.__class__, (), kwargs)
 
-        # special extension allows models which pass kv caches to be traced
-        # usually use of `past_key_values` is disabled by `calibration_forward_context`
-        # however, some models such as deepseekv4 require their use
-        # if isinstance(a, )
+        # special extension for supporting `UserDict`s (Gemma4 uses this)
+        elif isinstance(a, UserDict):
+            return self.create_arg(dict(a))
 
         else:
             return super().create_arg(a)
