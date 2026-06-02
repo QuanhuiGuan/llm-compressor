@@ -1,6 +1,6 @@
 # ================= 加载依赖 =================
 import os
-os.environ["CUDA_VISIBLE_DEVICES"] = "1"
+os.environ["CUDA_VISIBLE_DEVICES"] = "2"
 import torch
 from datasets import load_dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -9,7 +9,9 @@ from compressed_tensors.offload import get_device_map
 from llmcompressor.modifiers.awq import AWQModifier
 
 # ================= 读取模型和数据 =================
-MODEL_PATH = "/data1/guanquanhui/model_gallery/Qwen3-32B"
+MODEL_PATH = "/data1/llm/Qwen3-32B"
+# MODEL_PATH = "/data1/xiangjiaojiao/ms-swift/my_output/sft_32b_multitask_cherry_data_think_Lora"
+
 model = AutoModelForCausalLM.from_pretrained(
     MODEL_PATH, 
     # device_map="auto",  # 32B 模型必备，自动分配显存防撑爆
@@ -20,7 +22,7 @@ model = AutoModelForCausalLM.from_pretrained(
 tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH, trust_remote_code=True)
 devices = {offloaded for _onloaded, offloaded in get_device_map(model).values()}
 
-DATASET_PATH ="/data1/guanquanhui/jupyter/jupyter/卓越大模型数据处理/data/k12_train_260302-1634_3457.json"
+DATASET_PATH ="/data1/guanquanhui/jupyter/Zy_A100_jupyter/卓越大模型数据处理/data/k12_train_260513-1721_5644.json"
 NUM_CALIBRATION_SAMPLES = 256
 MAX_SEQUENCE_LENGTH = 8196
 print("正在加载本地对话校准数据...")
@@ -75,10 +77,15 @@ print("==========================================\n")
 
 
 # ================= 保存结果 =================
-ROOT_PATH = '/data1/guanquanhui/quantitative_models/'
-SAVE_NAME = "qwen-32b-my-chat-awq-int4-test"
+ROOT_PATH = '/data1/guanquanhui/model_gallery/'
+SAVE_NAME = "qwen-32b-awq-int4"
+
 SAVE_DIR = ROOT_PATH+SAVE_NAME
 print(f"正在保存量化模型到 {SAVE_DIR} ...")
 model.save_pretrained(SAVE_DIR, save_compressed=True)
 tokenizer.save_pretrained(SAVE_DIR)
 print("量化完成！现在你可以用 vLLM 加载这个新模型了！")
+
+
+
+# python Qwen3-Awq-LlmWork.py
